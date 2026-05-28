@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TradeRoast — AI-Powered Crypto Trading Roaster</title>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0a0a0f;
+            --bg-card: #1a1a2e;
+            --accent: #ff2d78;
+            --green: #00ff88;
+            --red: #ff4444;
+            --text: #ffffff;
+            --text-muted: #8888aa;
+            --border: #2a2a4a;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .bg-animation {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; z-index: 0;
+            overflow: hidden; pointer-events: none;
+        }
+        .bg-animation::before {
+            content: '';
+            position: absolute; top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(255,45,120,0.08) 0%, transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(0,255,136,0.05) 0%, transparent 50%);
+            animation: bgPulse 8s ease-in-out infinite alternate;
+        }
+        @keyframes bgPulse {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-3%, -2%) scale(1.05); }
+        }
+        .orb {
+            position: fixed; border-radius: 50%; filter: blur(80px);
+            opacity: 0.3; animation: orbFloat 12s ease-in-out infinite alternate;
+            pointer-events: none; z-index: 0;
+        }
+        .orb-1 { width: 300px; height: 300px; background: var(--accent); top: 10%; left: 15%; }
+        .orb-2 { width: 250px; height: 250px; background: var(--green); bottom: 15%; right: 10%; animation-delay: -4s; }
+        @keyframes orbFloat {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(30px, -20px); }
+        }
+        .container { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 0 20px; }
+        .hero { text-align: center; padding: 80px 0 40px; }
+        .hero-logo { font-size: 56px; font-weight: 900; letter-spacing: -2px; line-height: 1.1; margin-bottom: 12px; }
+        .hero-logo .fire { display: inline-block; animation: fireWiggle 1s ease-in-out infinite; }
+        .hero-logo .roast { color: var(--accent); text-shadow: 0 0 30px rgba(255,45,120,0.5); }
+        @keyframes fireWiggle {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            25% { transform: rotate(-5deg) scale(1.1); }
+            75% { transform: rotate(5deg) scale(1.05); }
+        }
+        .hero-subtitle { font-size: 18px; color: var(--text-muted); margin-bottom: 8px; }
+        .hero-tagline { font-size: 13px; color: var(--accent); opacity: 0.6; text-transform: uppercase; letter-spacing: 3px; }
+        .input-section { text-align: center; padding: 40px 0 60px; }
+        .input-wrapper { display: flex; gap: 12px; max-width: 600px; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
+        .input-wrapper input {
+            flex: 1; min-width: 240px; padding: 16px 20px;
+            background: var(--bg-card); border: 2px solid var(--border);
+            border-radius: 12px; color: var(--text); font-size: 15px;
+            font-family: 'Courier New', monospace; outline: none;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-wrapper input::placeholder { color: var(--text-muted); opacity: 0.5; }
+        .input-wrapper input:focus { border-color: var(--accent); box-shadow: 0 0 20px rgba(255,45,120,0.15); }
+        .btn-roast {
+            padding: 16px 40px; background: var(--accent); color: var(--text);
+            border: none; border-radius: 12px; font-size: 16px; font-weight: 700;
+            cursor: pointer; text-transform: uppercase; letter-spacing: 2px;
+            transition: all 0.3s;
+        }
+        .btn-roast:hover { box-shadow: 0 0 30px rgba(255,45,120,0.4); transform: translateY(-1px); }
+        .btn-roast:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+        .loading-section { display: none; text-align: center; padding: 60px 0; }
+        .loading-section.active { display: block; }
+        .spinner {
+            width: 50px; height: 50px; border: 4px solid var(--border);
+            border-top: 4px solid var(--accent); border-radius: 50%;
+            margin: 0 auto 20px; animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { font-size: 16px; color: var(--text-muted); animation: loadingPulse 2s ease-in-out infinite; }
+        @keyframes loadingPulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+        .error-msg { display: none; text-align: center; padding: 20px; color: var(--red); font-size: 14px; max-width: 600px; margin: 0 auto; }
+        .error-msg.active { display: block; }
+        .result-section { display: none; padding: 0 0 60px; }
+        .result-section.active { display: block; animation: fadeIn 0.6s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+        .stats-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; }
+        .win-rate-block { text-align: center; padding: 20px 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+        .win-rate-label { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); margin-bottom: 8px; }
+        .win-rate-number { font-size: 64px; font-weight: 900; line-height: 1; }
+        .win-rate-number.good { color: var(--green); text-shadow: 0 0 30px rgba(0,255,136,0.3); }
+        .win-rate-number.bad { color: var(--red); text-shadow: 0 0 30px rgba(255,68,68,0.3); }
+        .win-rate-number.mid { color: #ffaa00; text-shadow: 0 0 30px rgba(255,170,0,0.3); }
+        .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+        .metric-item { background: rgba(255,255,255,0.03); border-radius: 10px; padding: 14px; text-align: center; }
+        .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 4px; }
+        .metric-value { font-size: 20px; font-weight: 700; }
+        .metric-value.positive { color: var(--green); }
+        .metric-value.negative { color: var(--red); }
+        .red-flags-title { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--red); margin-bottom: 12px; }
+        .red-flag-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,68,68,0.06); border: 1px solid rgba(255,68,68,0.15);
+            border-radius: 8px; padding: 10px 14px; margin-bottom: 8px;
+        }
+        .red-flag-name { font-size: 13px; font-weight: 600; }
+        .red-flag-count { font-size: 14px; font-weight: 700; color: var(--red); }
+        .roast-panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; display: flex; flex-direction: column; }
+        .roast-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .severity-badge {
+            display: inline-block; padding: 6px 14px; border-radius: 20px;
+            font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .severity-badge.mild { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+        .severity-badge.medium { background: rgba(255,170,0,0.15); color: #ffaa00; border: 1px solid rgba(255,170,0,0.3); }
+        .severity-badge.brutal { background: rgba(255,68,68,0.15); color: var(--red); border: 1px solid rgba(255,68,68,0.3); }
+        .severity-badge.legendary { background: rgba(180,0,255,0.15); color: #b400ff; border: 1px solid rgba(180,0,255,0.3); animation: legendaryPulse 2s ease-in-out infinite; }
+        @keyframes legendaryPulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(180,0,255,0.1); }
+            50% { box-shadow: 0 0 20px rgba(180,0,255,0.3); }
+        }
+        .category-tag {
+            font-size: 11px; color: var(--text-muted); background: rgba(255,255,255,0.05);
+            padding: 4px 10px; border-radius: 6px; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .roast-text { font-size: 20px; line-height: 1.6; color: var(--text); flex: 1; margin-bottom: 24px; font-weight: 500; }
+        .roast-wallet {
+            font-size: 11px; color: var(--text-muted); font-family: 'Courier New', monospace;
+            word-break: break-all; margin-bottom: 24px; padding: 10px;
+            background: rgba(255,255,255,0.02); border-radius: 8px; border: 1px solid var(--border);
+        }
+        .card-preview {
+            width: 100%; border-radius: 12px; margin-bottom: 20px;
+            border: 1px solid var(--border); max-height: 400px; object-fit: contain; display: none;
+        }
+        .card-preview.active { display: block; }
+        .action-buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+        .btn-action {
+            flex: 1; min-width: 140px; padding: 14px 20px; border: none;
+            border-radius: 10px; font-size: 14px; font-weight: 700;
+            cursor: pointer; transition: all 0.3s; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-download { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border); }
+        .btn-download:hover { background: rgba(255,255,255,0.12); }
+        .btn-share { background: #1da1f2; color: #ffffff; }
+        .btn-share:hover { box-shadow: 0 0 20px rgba(29,161,242,0.3); }
+        .btn-new { background: var(--accent); color: var(--text); }
+        .btn-new:hover { box-shadow: 0 0 20px rgba(255,45,120,0.3); }
+        .footer { text-align: center; padding: 40px 0; border-top: 1px solid var(--border); margin-top: 40px; }
+        .footer-brand { font-size: 14px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+        .footer-brand span { color: var(--accent); }
+        .footer-powered { font-size: 12px; color: var(--text-muted); opacity: 0.5; margin-bottom: 16px; }
+        .footer-links { display: flex; justify-content: center; gap: 24px; }
+        .footer-links a { color: var(--text-muted); text-decoration: none; font-size: 13px; transition: color 0.3s; }
+        .footer-links a:hover { color: var(--accent); }
+        @media (max-width: 768px) {
+            .hero { padding: 50px 0 30px; }
+            .hero-logo { font-size: 36px; }
+            .result-grid { grid-template-columns: 1fr; }
+            .input-wrapper { flex-direction: column; }
+            .input-wrapper input { min-width: 100%; }
+            .btn-roast { width: 100%; }
+            .win-rate-number { font-size: 48px; }
+            .roast-text { font-size: 16px; }
+            .action-buttons { flex-direction: column; }
+            .btn-action { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+
+    <div class="container">
+        <section class="hero">
+            <h1 class="hero-logo">
+                <span class="fire">🔥</span> TRADE<span class="roast">ROAST</span>
+            </h1>
+            <p class="hero-subtitle">Connect your wallet. Get roasted.</p>
+            <p class="hero-tagline">AI-Powered Crypto Trading Analysis</p>
+        </section>
+
+        <section class="input-section">
+            <div class="input-wrapper">
+                <input type="text" id="wallet-input" placeholder="Enter your Solana wallet address..." autocomplete="off" spellcheck="false" />
+                <button class="btn-roast" id="roast-btn" onclick="roastWallet()">🔥 ROAST ME</button>
+            </div>
+        </section>
+
+        <div class="error-msg" id="error-msg"></div>
+
+        <section class="loading-section" id="loading-section">
+            <div class="spinner"></div>
+            <p class="loading-text">Analyzing your trades...</p>
+        </section>
+
+        <section class="result-section" id="result-section">
+            <div class="result-grid">
+                <div class="stats-panel">
+                    <div class="win-rate-block">
+                        <div class="win-rate-label">Win Rate</div>
+                        <div class="win-rate-number" id="win-rate">0%</div>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-item"><div class="metric-label">Trades</div><div class="metric-value" id="metric-trades">0</div></div>
+                        <div class="metric-item"><div class="metric-label">Volume</div><div class="metric-value" id="metric-volume">$0</div></div>
+                        <div class="metric-item"><div class="metric-label">PnL</div><div class="metric-value" id="metric-pnl">$0</div></div>
+                        <div class="metric-item"><div class="metric-label">ROI</div><div class="metric-value" id="metric-roi">0%</div></div>
+                    </div>
+                    <div class="red-flags-title">🚨 Red Flags</div>
+                    <div id="red-flags-list"></div>
+                </div>
+                <div class="roast-panel">
+                    <div class="roast-header">
+                        <span class="severity-badge" id="severity-badge">Medium</span>
+                        <span class="category-tag" id="category-tag">General</span>
+                    </div>
+                    <div class="roast-text" id="roast-text">Your trading performance speaks for itself...</div>
+                    <div class="roast-wallet" id="roast-wallet">Wallet: ...</div>
+                    <img class="card-preview" id="card-preview" alt="Roast Card" />
+                    <div class="action-buttons">
+                        <button class="btn-action btn-download" onclick="downloadCard()">⬇ Download Card</button>
+                        <button class="btn-action btn-share" onclick="shareOnX()">🐦 Share on X</button>
+                        <button class="btn-action btn-new" onclick="resetUI()">🔥 Roast Another</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="footer">
+            <div class="footer-brand">Built by <span>GenTech Labs</span></div>
+            <div class="footer-powered">Powered by AI</div>
+            <div class="footer-links">
+                <a href="https://github.com/ProtoJay4789" target="_blank">GitHub</a>
+                <a href="https://twitter.com" target="_blank">Twitter</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        let currentRoastData = null;
+        function $(id) { return document.getElementById(id); }
+
+        async function roastWallet() {
+            const wallet = $('wallet-input').value.trim();
+            if (!wallet) return showError('Enter a wallet address');
+            if (wallet.length < 30) return showError('That doesn\'t look like a valid Solana address');
+            hideError();
+            showLoading(true);
+            $('roast-btn').disabled = true;
+            try {
+                const response = await fetch('/roast', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ wallet: wallet, limit: 50 })
+                });
+                if (!response.ok) {
+                    const errBody = await response.text();
+                    let msg = 'Failed to roast this wallet';
+                    try { msg = JSON.parse(errBody).detail || msg; } catch(e) {}
+                    throw new Error(msg);
+                }
+                const data = await response.json();
+                currentRoastData = { ...data, wallet };
+                displayResults(data, wallet);
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                showLoading(false);
+                $('roast-btn').disabled = false;
+            }
+        }
+
+        function displayResults(data, wallet) {
+            const m = data.metrics || {};
+            const r = data.roast || {};
+            const wr = m.win_rate || 0;
+            const wrEl = $('win-rate');
+            wrEl.textContent = Math.round(wr) + '%';
+            wrEl.className = 'win-rate-number ' + (wr > 55 ? 'good' : wr < 45 ? 'bad' : 'mid');
+            $('metric-trades').textContent = m.total_trades || 0;
+            $('metric-volume').textContent = '$' + formatNumber(m.total_volume_usd || 0);
+            const pnl = m.total_pnl_usd || 0;
+            $('metric-pnl').textContent = (pnl < 0 ? '-$' : '$') + formatNumber(Math.abs(pnl));
+            $('metric-pnl').className = 'metric-value ' + (pnl >= 0 ? 'positive' : 'negative');
+            const roi = m.roi_percentage || 0;
+            $('metric-roi').textContent = roi.toFixed(1) + '%';
+            $('metric-roi').className = 'metric-value ' + (roi >= 0 ? 'positive' : 'negative');
+
+            const flags = [
+                { name: 'FOMO Buys', count: m.fomo_buys || 0 },
+                { name: 'Rugged Tokens', count: m.rug_count || 0 },
+                { name: 'Panic Sells', count: m.panic_sells || 0 },
+                { name: 'Buy High/Sell Low', count: m.buy_high_sell_low_count || 0 }
+            ].filter(f => f.count > 0);
+            const flagsList = $('red-flags-list');
+            flagsList.innerHTML = flags.length === 0
+                ? '<div class="red-flag-item"><span class="red-flag-name" style="opacity:0.5">No red flags 🎉</span></div>'
+                : flags.map(f => `<div class="red-flag-item"><span class="red-flag-name">⚠️ ${f.name}</span><span class="red-flag-count">${f.count}</span></div>`).join('');
+
+            const sev = r.severity || 'medium';
+            const badge = $('severity-badge');
+            badge.textContent = sev.charAt(0).toUpperCase() + sev.slice(1);
+            badge.className = 'severity-badge ' + sev;
+            $('category-tag').textContent = r.category || 'General';
+            $('roast-text').textContent = r.roast_text || 'No roast generated.';
+            $('roast-wallet').textContent = 'Wallet: ' + wallet;
+
+            const cp = $('card-preview');
+            if (data.card_url) { cp.src = data.card_url; cp.classList.add('active'); }
+            else { cp.classList.remove('active'); }
+
+            $('result-section').classList.add('active');
+        }
+
+        function shareOnX() {
+            const t = encodeURIComponent((currentRoastData?.roast?.roast_text || 'Get roasted!') + '\n\n🔥 roast.trade');
+            window.open('https://twitter.com/intent/tweet?text=' + t, '_blank', 'width=600,height=400');
+        }
+
+        function downloadCard() {
+            const cp = $('card-preview');
+            if (!cp.src || !cp.classList.contains('active')) return alert('No card available');
+            const a = document.createElement('a'); a.href = cp.src; a.download = 'trade-roast.png'; a.click();
+        }
+
+        function showLoading(s) { $('loading-section').classList.toggle('active', s); $('result-section').classList.remove('active'); }
+        function showError(m) { const e = $('error-msg'); e.textContent = '⚠️ ' + m; e.classList.add('active'); }
+        function hideError() { $('error-msg').classList.remove('active'); }
+        function resetUI() { $('result-section').classList.remove('active'); $('wallet-input').value = ''; $('wallet-input').focus(); currentRoastData = null; hideError(); }
+        function formatNumber(n) { if (n >= 1e6) return (n/1e6).toFixed(1)+'M'; if (n >= 1e3) return (n/1e3).toFixed(1)+'K'; return n.toFixed(2); }
+        $('wallet-input').addEventListener('keydown', e => { if (e.key === 'Enter') roastWallet(); });
+        window.addEventListener('load', () => $('wallet-input').focus());
+    </script>
+</body>
+</html>
