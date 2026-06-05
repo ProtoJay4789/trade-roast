@@ -253,6 +253,8 @@
     </div>
 
     <script>
+        const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+            ? '' : 'http://2.24.195.196:8088';
         let currentRoastData = null;
         function $(id) { return document.getElementById(id); }
 
@@ -264,7 +266,7 @@
             showLoading(true);
             $('roast-btn').disabled = true;
             try {
-                const response = await fetch('/roast', {
+                const response = await fetch(API_BASE + '/roast', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ wallet: wallet, limit: 50 })
@@ -322,7 +324,7 @@
             $('roast-wallet').textContent = 'Wallet: ' + wallet;
 
             const cp = $('card-preview');
-            if (data.card_url) { cp.src = data.card_url; cp.classList.add('active'); }
+            if (data.card_url) { cp.src = API_BASE + data.card_url; cp.classList.add('active'); }
             else { cp.classList.remove('active'); }
 
             $('result-section').classList.add('active');

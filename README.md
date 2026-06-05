@@ -6,6 +6,10 @@ Connect your wallet. Get roasted.
 
 TradeRoast analyzes your Solana trading history and generates a savage AI-powered roast of your performance. Share your roast card on X/Twitter and let the world know how badly you traded.
 
+## Live Demo
+
+🔗 **[roast.trade](https://protojay4789.github.io/trade-roast/)** — Connect your wallet and get roasted
+
 ## Features
 
 - **Wallet Connect** — Enter any Solana wallet address
